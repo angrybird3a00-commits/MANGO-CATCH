@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mango Catch</title>
+<style>
+  body { margin:0; background:#12463b; color:#fff8e1; font-family:"Trebuchet MS",sans-serif; text-align:center; }
+  h1 { margin:12px; }
+  canvas { background:#aee3f5; width:min(94vw,400px,52vh); border-radius:12px; touch-action:none; }
+  button { font:inherit; font-size:1.2rem; margin:10px; padding:10px 28px; border:0; border-radius:8px; background:#ffb000; color:#12463b; cursor:pointer; }
+</style>
+</head>
+<body>
+<h1>Mango Catch</h1>
+<canvas id="game" width="400" height="600"></canvas><br>
+<button id="start">Start game</button>
+<p>Move with your finger, mouse or arrow keys.</p>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const button = document.getElementById('start');
+let x, mangoes, score, lives, timer, last, playing = false, keys = {};
+
+function reset() { x = 200; mangoes = []; score = 0; lives = 3; timer = 0; }
+
+function draw() {
+  ctx.clearRect(0, 0, 400, 600);
+  ctx.fillStyle = '#4f9d45'; ctx.fillRect(0, 570, 400, 30);
+  ctx.font = '40px sans-serif'; ctx.textAlign = 'center';
+  mangoes.forEach(m => ctx.fillText('🥭', m.x, m.y));
+  ctx.font = '70px sans-serif'; ctx.fillText('🧺', x, 565);
+  ctx.fillStyle = '#12463b'; ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'left'; ctx.fillText('Score: ' + score, 12, 30);
+  ctx.textAlign = 'right'; ctx.fillText('Lives: ' + lives, 388, 30);
+}
+
+function loop(now) {
+  const step = Math.min((now - last) / 16.7, 3);
+  last = now;
+  if (keys.ArrowLeft) x -= 7 * step;
+  if (keys.ArrowRight) x += 7 * step;
+  x = Math.max(35, Math.min(365, x));
+
+  timer -= step;
+  if (timer <= 0) {
+    mangoes.push({ x: 30 + Math.random() * 340, y: 0 });
+    timer = Math.max(30, 70 - score);
+  }
+  mangoes = mangoes.filter(m => {
+    m.y += (3 + score * 0.12) * step;
+    if (m.y > 520 && m.y < 575 && Math.abs(m.x - x) < 45) { score++; return false; }
+    if (m.y > 600) { lives--; return false; }
+    return true;
+  });
+
+  draw();
+  if (lives > 0) return requestAnimationFrame(loop);
+  playing = false;
+  ctx.textAlign = 'center'; ctx.font = 'bold 40px sans-serif';
+  ctx.fillText('Game over', 200, 300);
+  button.textContent = 'Play again';
+  button.hidden = false;
+}
+
+button.onclick = () => {
+  if (playing) return;
+  playing = true; reset(); button.hidden = true;
+  last = performance.now(); requestAnimationFrame(loop);
+};
+
+function point(e) {
+  const box = canvas.getBoundingClientRect();
+  x = (e.clientX - box.left) * 400 / box.width;
+}
+canvas.addEventListener('pointerdown', point);
+canvas.addEventListener('pointermove', point);
+addEventListener('keydown', e => { keys[e.key] = true; if (e.key.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => keys[e.key] = false);
+
+reset(); draw();
+</script>
+</body>
+</html>
